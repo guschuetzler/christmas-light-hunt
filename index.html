@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Christmas Light Hunt</title>
+<meta name="description" content="A Christmas light scavenger hunt that works without internet.">
+<meta name="theme-color" content="#14213f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Light Hunt">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root {
+  --night: #14213f; --dusk: #22335c; --line: #34477a;
+  --snow: #f1f5ff; --frost: #b3c0e2;
+  --red: #ff6b5c; --gold: #ffc044; --green: #4fd68a; --blue: #62b4ff;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { background: var(--night); -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0 auto; max-width: 1100px; color: var(--snow);
+  font: 600 1.125rem/1.3 ui-rounded, "SF Pro Rounded", "Nunito", system-ui, sans-serif;
+  padding: 0 max(16px, env(safe-area-inset-right)) calc(32px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+}
+button { font: inherit; color: inherit; touch-action: manipulation; -webkit-tap-highlight-color: transparent; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+header { position: sticky; top: 0; z-index: 1; background: var(--night); padding-top: env(safe-area-inset-top); border-bottom: 1px solid var(--line); }
+#string { display: block; width: 100%; height: auto; max-height: 120px; }
+#string path.wire { fill: none; stroke: #4c6a5c; stroke-width: 1.5; }
+#string .bulb { fill: var(--dusk); stroke: var(--line); stroke-width: 1; transition: fill .2s; }
+#string .bulb.on { fill: var(--c); stroke: none; filter: drop-shadow(0 0 4px var(--c)); }
+.top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 4px 0 10px; }
+h1 { font-size: 1.375rem; font-weight: 800; margin: 0; }
+#tally { margin: 0; color: var(--frost); white-space: nowrap; }
+
+.tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding-bottom: 10px; }
+.tabs button { min-height: 48px; border: 2px solid var(--line); border-radius: 24px; background: none; color: var(--frost); }
+.tabs button[aria-pressed=true] { background: var(--snow); border-color: var(--snow); color: var(--night); }
+
+h2 { font-size: 1.25rem; font-weight: 800; margin: 20px 0 6px; }
+ul { list-style: none; margin: 0; padding: 0; }
+li { border-bottom: 1px solid var(--line); break-inside: avoid; }
+
+.find label { display: flex; align-items: center; gap: 14px; min-height: 58px; padding: 8px 0; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.find input {
+  appearance: none; -webkit-appearance: none; flex: none; margin: 0; width: 34px; height: 34px;
+  border: 3px solid var(--c); border-radius: 10px; display: grid; place-content: center; cursor: pointer;
+}
+.find input:checked { background: var(--c); box-shadow: 0 0 12px var(--c); }
+.find input:checked::after { content: ""; width: 9px; height: 17px; border: solid var(--night); border-width: 0 4px 4px 0; transform: translateY(-2px) rotate(45deg); }
+.find input:checked + span { color: var(--frost); }
+
+.count li { padding: 12px 0 14px; }
+.count h3 { font-size: 1.125rem; font-weight: 600; margin: 0 0 8px; }
+.pad { display: grid; grid-template-columns: 1fr 1fr 1.3fr 1.2fr 1.2fr; gap: 6px; align-items: center; }
+.pad button { min-height: 56px; padding: 0; border-radius: 14px; border: 2px solid var(--line); background: none; color: var(--frost); }
+.pad button.add { background: var(--c); border-color: var(--c); color: var(--night); font-weight: 800; font-size: 1.3rem; }
+.pad button:active { transform: scale(.94); }
+.pad button:disabled { opacity: .4; }
+.pad output { text-align: center; font-size: 2rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+footer { margin-top: 28px; display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: center; }
+.status { margin: 12px 0 0; color: var(--frost); font-size: 1rem; }
+.plain { min-height: 48px; padding: 0 20px; border: 2px solid var(--line); border-radius: 24px; background: none; }
+#storage-warning { color: var(--gold); }
+
+dialog { background: var(--dusk); color: var(--snow); border: 0; border-radius: 20px; padding: 24px; width: min(360px, calc(100vw - 32px)); }
+dialog::backdrop { background: rgb(8 14 30 / .75); }
+dialog p { margin: 0 0 20px; }
+dialog form { display: grid; gap: 10px; }
+.danger { min-height: 52px; border: 0; border-radius: 26px; background: var(--red); color: var(--night); font-weight: 800; }
+
+@media (max-width: 759px) {
+  h1 { font-size: 1.125rem; }
+  #tally { font-size: 1rem; }
+  h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  body[data-tab=find] .count, body[data-tab=count] .find { display: none; }
+}
+@media (min-width: 760px) {
+  .tabs { display: none; }
+  main { display: grid; grid-template-columns: minmax(330px, 5fr) 7fr; gap: 36px; align-items: start; }
+}
+@media (max-height: 500px) { header { position: static; } }
+@media (min-width: 1000px) { .find ul { columns: 2; column-gap: 28px; } }
+@media (prefers-reduced-motion: no-preference) {
+  .done #string .bulb { animation: twinkle 1.6s infinite alternate; }
+  .done #string .bulb:nth-of-type(even) { animation-delay: -1.6s; }
+  @keyframes twinkle { to { opacity: .45; } }
+}
+</style>
+</head>
+<body data-tab="find">
+<header>
+  <svg id="string" aria-hidden="true"></svg>
+  <div class="top">
+    <h1>Christmas Light Hunt</h1>
+    <p id="tally" aria-live="polite"></p>
+  </div>
+  <div class="tabs">
+    <button type="button" data-tab="find">Find it</button>
+    <button type="button" data-tab="count">Count them</button>
+  </div>
+</header>
+<p class="status"><span id="offline" role="status">Saving for offline…</span> <span id="storage-warning" hidden>This browser is blocking storage, so your progress will be lost if the page closes. Try a non-private tab.</span></p>
+<main>
+  <section class="count"><h2>Count them</h2><ul id="counts"></ul></section>
+  <section class="find"><h2>Find it</h2><ul id="finds"></ul></section>
+</main>
+<footer>
+  <button type="button" class="plain" id="reset">Start over</button>
+</footer>
+<dialog id="confirm" aria-labelledby="confirm-text">
+  <p id="confirm-text">Start over? This clears every check mark and count on this device.</p>
+  <form method="dialog">
+    <button class="danger" value="reset">Start over</button>
+    <button class="plain" value="" autofocus>Keep playing</button>
+  </form>
+</dialog>
+<script>
+// Edit these lists to change the hunt. Both are sorted alphabetically when the
+// page loads. Renaming an item forgets its saved progress. After any edit,
+// bump VERSION in sw.js so devices pick up the change.
+const COUNT = [
+  "Candy canes", "Christmas trees in windows", "Inflatables", "Reindeer",
+  "Santas", "Snowmen", "Stars", "Wreaths",
+];
+const FIND = [
+  "Angel", "Arch made of lights", "Bells", "Camel", "Candles in a window",
+  "Car dressed up for Christmas", "Decorated mailbox", "Dinosaur",
+  "Disney character", "Dog in a Christmas outfit", "Elf", "Giant bow",
+  "Gingerbread house", "Grinch", "House with no lights at all",
+  "House with only blue lights", "House with only white lights",
+  "Icicle lights", "Leg lamp", "Lights moving to music",
+  "Merry Christmas sign", "Minion", "Mrs. Claus", "Nativity scene",
+  "Nutcracker", "Ornaments hanging outside", "Penguin", "Polar bear",
+  "Pictures projected on a house", "Presents", "Purple lights", "Rudolph",
+  "Santa on a roof", "Santa riding something silly", "Snow globe",
+  "Snowflake lights", "Snoopy", "Star Wars character", "The word JOY", "Train",
+];
+
+const KEY = "light-hunt-v1";
+const COLORS = ["--red", "--gold", "--green", "--blue"];
+const $ = id => document.getElementById(id);
+const sort = list => [...list].sort((a, b) => a.localeCompare(b));
+const finds = sort(FIND), counts = sort(COUNT);
+const color = i => `var(${COLORS[i % COLORS.length]})`;
+
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY)) || {};
+    return { found: s.found || {}, counts: s.counts || {}, tab: s.tab === "count" ? "count" : "find" };
+  } catch { return { found: {}, counts: {}, tab: "find" }; }
+}
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); }
+  catch { $("storage-warning").hidden = false; }
+}
+let state = load();
+
+const el = (tag, props = {}, ...kids) => {
+  const n = Object.assign(document.createElement(tag), props);
+  n.append(...kids);
+  return n;
+};
+
+const boxes = finds.map((name, i) => {
+  const box = el("input", { type: "checkbox" });
+  box.addEventListener("change", () => {
+    if (box.checked) state.found[name] = true; else delete state.found[name];
+    save(); render();
+  });
+  const li = el("li", {}, el("label", {}, box, el("span", { textContent: name })));
+  li.style.setProperty("--c", color(i));
+  $("finds").append(li);
+  return box;
+});
+
+const pads = counts.map((name, i) => {
+  const out = el("output");
+  out.setAttribute("aria-label", name);
+  const button = step => {
+    const b = el("button", { type: "button", className: step > 0 ? "add" : "", textContent: (step > 0 ? "+" : "−") + Math.abs(step) });
+    b.setAttribute("aria-label", `${step > 0 ? "Add" : "Take away"} ${Math.abs(step)}: ${name}`);
+    b.addEventListener("click", () => {
+      state.counts[name] = Math.max(0, (state.counts[name] || 0) + step);
+      save(); render();
+    });
+    return b;
+  };
+  const minus = [button(-5), button(-1)];
+  const li = el("li", {}, el("h3", { textContent: name }),
+    el("div", { className: "pad" }, ...minus, out, button(1), button(5)));
+  li.style.setProperty("--c", color(i));
+  $("counts").append(li);
+  return { name, out, minus };
+});
+
+// One bulb per thing to find, hung on two sagging wires.
+const bulbs = (() => {
+  const NS = "http://www.w3.org/2000/svg", W = 400, per = Math.ceil(finds.length / 2);
+  const svg = $("string"), made = [];
+  svg.setAttribute("viewBox", `0 0 ${W} 74`);
+  const add = (tag, attrs) => {
+    const n = document.createElementNS(NS, tag);
+    for (const k in attrs) n.setAttribute(k, attrs[k]);
+    svg.append(n);
+    return n;
+  };
+  for (const y of [4, 36]) add("path", { class: "wire", d: `M0 ${y} Q${W / 2} ${y + 24} ${W} ${y}` });
+  finds.forEach((_, i) => {
+    const row = Math.floor(i / per), t = (i % per + .5) / per;
+    const x = W * t, y = (row ? 36 : 4) + 48 * t * (1 - t);
+    const b = add("path", { class: "bulb", d: `M${x - 3} ${y} h6 v3 c4 5 1 12 -3 15 c-4 -3 -7 -10 -3 -15 z` });
+    b.style.setProperty("--c", color(i));
+    made.push(b);
+  });
+  return made;
+})();
+
+function render() {
+  let n = 0;
+  finds.forEach((name, i) => {
+    const on = !!state.found[name];
+    n += on;
+    boxes[i].checked = on;
+    bulbs[i].classList.toggle("on", on);
+  });
+  for (const p of pads) {
+    const v = state.counts[p.name] || 0;
+    p.out.textContent = v;
+    for (const b of p.minus) b.disabled = v === 0;
+  }
+  const done = n === finds.length;
+  $("tally").textContent = done ? "Found them all!" : `${n} of ${finds.length} found`;
+  document.body.classList.toggle("done", done);
+  document.body.dataset.tab = state.tab;
+  document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-pressed", b.dataset.tab === state.tab));
+}
+
+document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => {
+  state.tab = b.dataset.tab;
+  save(); render(); scrollTo(0, 0);
+}));
+$("reset").addEventListener("click", () => { $("confirm").returnValue = ""; $("confirm").showModal(); });
+$("confirm").addEventListener("close", () => {
+  if ($("confirm").returnValue !== "reset") return;
+  state = { found: {}, counts: {}, tab: state.tab };
+  save(); render(); scrollTo(0, 0);
+});
+addEventListener("storage", e => { if (e.key === KEY) { state = load(); render(); } });
+save(); render();
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").catch(() => {
+    $("offline").textContent = "Couldn’t save for offline. Reload while you have internet.";
+  });
+  navigator.serviceWorker.ready.then(() => { $("offline").textContent = "Saved for offline. You’re ready to go!"; });
+  navigator.storage?.persist?.();
+} else {
+  $("offline").textContent = "Not saved for offline. Keep this page open during the hunt.";
+}
+</script>
+</body>
+</html>
