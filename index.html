@@ -21,7 +21,9 @@
 }
 * { box-sizing: border-box; }
 html { background: var(--night); -webkit-text-size-adjust: 100%; }
+[hidden] { display: none !important; }
 body {
+  overflow-wrap: anywhere; overflow-anchor: none;
   margin: 0 auto; max-width: 1100px; color: var(--snow);
   font: 600 1.125rem/1.3 ui-rounded, "SF Pro Rounded", "Nunito", system-ui, sans-serif;
   padding: 0 max(16px, env(safe-area-inset-right)) calc(32px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
@@ -42,21 +44,33 @@ h1 { font-size: 1.375rem; font-weight: 800; margin: 0; }
 .tabs button { min-height: 48px; border: 2px solid var(--line); border-radius: 24px; background: none; color: var(--frost); }
 .tabs button[aria-pressed=true] { background: var(--snow); border-color: var(--snow); color: var(--night); }
 
-h2 { font-size: 1.25rem; font-weight: 800; margin: 20px 0 6px; }
+.head { display: flex; align-items: center; justify-content: space-between; margin: 12px 0 6px; }
+h2 { font-size: 1.25rem; font-weight: 800; margin: 0; }
+#found-title, .removed h3 { font-size: 1.125rem; font-weight: 800; margin: 28px 0 4px; }
+.small { flex: none; min-height: 44px; padding: 0 16px; border: 2px solid var(--line); border-radius: 22px; background: none; font-size: 1rem; }
+section:not(.editing) .edit-only { display: none; }
+section form { display: flex; gap: 8px; margin-top: 8px; }
+section form input { flex: 1; min-width: 0; min-height: 52px; padding: 0 14px; font: inherit; color: var(--snow); background: var(--dusk); border: 2px solid var(--line); border-radius: 14px; }
+section form input::placeholder { color: var(--frost); opacity: 1; }
+.add-item { min-width: 76px; border: 0; border-radius: 14px; background: var(--snow); color: var(--night); font-weight: 800; }
+.note { margin: 8px 0 0; min-height: 1.3em; font-size: 1rem; color: var(--gold); }
+.removed li { min-height: 58px; color: var(--frost); }
 ul { list-style: none; margin: 0; padding: 0; }
 li { border-bottom: 1px solid var(--line); break-inside: avoid; }
 
-.find label { display: flex; align-items: center; gap: 14px; min-height: 58px; padding: 8px 0; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-.find input {
+.find li, .removed li, .name { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.find label { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; min-height: 58px; padding: 8px 0; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.find input[type=checkbox] {
   appearance: none; -webkit-appearance: none; flex: none; margin: 0; width: 34px; height: 34px;
   border: 3px solid var(--c); border-radius: 10px; display: grid; place-content: center; cursor: pointer;
 }
-.find input:checked { background: var(--c); box-shadow: 0 0 12px var(--c); }
-.find input:checked::after { content: ""; width: 9px; height: 17px; border: solid var(--night); border-width: 0 4px 4px 0; transform: translateY(-2px) rotate(45deg); }
-.find input:checked + span { color: var(--frost); }
+.find input[type=checkbox]:checked { background: var(--c); box-shadow: 0 0 12px var(--c); }
+.find input[type=checkbox]:checked::after { content: ""; width: 9px; height: 17px; border: solid var(--night); border-width: 0 4px 4px 0; transform: translateY(-2px) rotate(45deg); }
+.find input[type=checkbox]:checked + span { color: var(--frost); }
 
-.count li { padding: 12px 0 14px; }
-.count h3 { font-size: 1.125rem; font-weight: 600; margin: 0 0 8px; }
+#counts li { padding: 12px 0 14px; }
+.name { margin-bottom: 8px; }
+.name h3 { font-size: 1.125rem; font-weight: 600; margin: 0; min-width: 0; }
 .pad { display: grid; grid-template-columns: 1fr 1fr 1.3fr 1.2fr 1.2fr; gap: 6px; align-items: center; }
 .pad button { min-height: 56px; padding: 0; border-radius: 14px; border: 2px solid var(--line); background: none; color: var(--frost); }
 .pad button.add { background: var(--c); border-color: var(--c); color: var(--night); font-weight: 800; font-size: 1.3rem; }
@@ -78,6 +92,7 @@ dialog form { display: grid; gap: 10px; }
 @media (max-width: 759px) {
   h1 { font-size: 1.125rem; }
   #tally { font-size: 1rem; }
+  .head { justify-content: flex-end; }
   h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   body[data-tab=find] .count, body[data-tab=count] .find { display: none; }
 }
@@ -108,22 +123,37 @@ dialog form { display: grid; gap: 10px; }
 </header>
 <p class="status"><span id="offline" role="status">Saving for offline…</span> <span id="storage-warning" hidden>This browser is blocking storage, so your progress will be lost if the page closes. Try a non-private tab.</span></p>
 <main>
-  <section class="count"><h2>Count them</h2><ul id="counts"></ul></section>
-  <section class="find"><h2>Find it</h2><ul id="finds"></ul></section>
+  <section class="count">
+    <div class="head"><h2>Count them</h2><button type="button" class="small edit-toggle">Add or remove</button></div>
+    <form class="edit-only"><input type="text" maxlength="40" autocomplete="off" enterkeyhint="done" placeholder="Something else to count" aria-label="Something else to count"><button class="add-item">Add</button></form>
+    <p class="note edit-only" role="status"></p>
+    <ul id="counts"></ul>
+    <div class="removed edit-only" hidden><h3>Removed</h3><ul></ul></div>
+  </section>
+  <section class="find">
+    <div class="head"><h2>Find it</h2><button type="button" class="small edit-toggle">Add or remove</button></div>
+    <form class="edit-only"><input type="text" maxlength="40" autocomplete="off" enterkeyhint="done" placeholder="Something else to find" aria-label="Something else to find"><button class="add-item">Add</button></form>
+    <p class="note edit-only" role="status"></p>
+    <ul id="finds"></ul>
+    <h3 id="found-title" hidden>Found</h3>
+    <ul id="found"></ul>
+    <div class="removed edit-only" hidden><h3>Removed</h3><ul></ul></div>
+  </section>
 </main>
 <footer>
   <button type="button" class="plain" id="reset">Start over</button>
 </footer>
 <dialog id="confirm" aria-labelledby="confirm-text">
-  <p id="confirm-text">Start over? This clears every check mark and count on this device.</p>
+  <p id="confirm-text"></p>
   <form method="dialog">
-    <button class="danger" value="reset">Start over</button>
-    <button class="plain" value="" autofocus>Keep playing</button>
+    <button class="danger" id="confirm-yes" value="yes"></button>
+    <button class="plain" id="confirm-no" value="" autofocus></button>
   </form>
 </dialog>
 <script>
 // Edit these lists to change the hunt. Both are sorted alphabetically when the
-// page loads. Renaming an item forgets its saved progress. After any edit,
+// page loads. Renaming an item forgets its saved progress.
+// People can also add and remove items on their own device. After any edit,
 // bump VERSION in sw.js so devices pick up the change.
 const COUNT = [
   "Candy canes", "Christmas trees in windows", "Inflatables", "Reindeer",
@@ -147,16 +177,26 @@ const FIND = [
 
 const KEY = "light-hunt-v1";
 const COLORS = ["--red", "--gold", "--green", "--blue"];
+const MOVE_DELAY = 700; // Leave a checked item in place briefly before moving it.
 const $ = id => document.getElementById(id);
-const sort = list => [...list].sort((a, b) => a.localeCompare(b));
-const finds = sort(FIND), counts = sort(COUNT);
 const color = i => `var(${COLORS[i % COLORS.length]})`;
+const LISTS = {
+  find: { base: FIND, section: document.querySelector(".find") },
+  count: { base: COUNT, section: document.querySelector(".count") },
+};
 
+// Items are keyed by name, and people can type any name, so these maps have no
+// prototype ("constructor" must not look like something already found).
+const map = o => Object.assign(Object.create(null), o);
+const names = a => Array.isArray(a) ? a.filter(n => typeof n === "string") : [];
 function load() {
-  try {
-    const s = JSON.parse(localStorage.getItem(KEY)) || {};
-    return { found: s.found || {}, counts: s.counts || {}, tab: s.tab === "count" ? "count" : "find" };
-  } catch { return { found: {}, counts: {}, tab: "find" }; }
+  let s = {};
+  try { s = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
+  return {
+    found: map(s.found), counts: map(s.counts), tab: s.tab === "count" ? "count" : "find",
+    added: { find: names(s.added?.find), count: names(s.added?.count) },
+    removed: { find: names(s.removed?.find), count: names(s.removed?.count) },
+  };
 }
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(state)); }
@@ -164,48 +204,125 @@ function save() {
 }
 let state = load();
 
+const everything = kind => [...new Set([...LISTS[kind].base, ...state.added[kind]])].sort((a, b) => a.localeCompare(b));
+const isRemoved = (kind, name) => state.removed[kind].includes(name);
+
 const el = (tag, props = {}, ...kids) => {
   const n = Object.assign(document.createElement(tag), props);
   n.append(...kids);
   return n;
 };
+const textButton = (text, label, onclick) => {
+  const b = el("button", { type: "button", className: "small", textContent: text, onclick });
+  b.setAttribute("aria-label", label);
+  return b;
+};
 
-const boxes = finds.map((name, i) => {
-  const box = el("input", { type: "checkbox" });
-  box.addEventListener("change", () => {
-    if (box.checked) state.found[name] = true; else delete state.found[name];
-    save(); render();
-  });
-  const li = el("li", {}, el("label", {}, box, el("span", { textContent: name })));
-  li.style.setProperty("--c", color(i));
-  $("finds").append(li);
-  return box;
-});
+function ask(text, yes, no, action) {
+  const d = $("confirm");
+  $("confirm-text").textContent = text;
+  $("confirm-yes").textContent = yes;
+  $("confirm-no").textContent = no;
+  d.returnValue = "";
+  d.onclose = () => { if (d.returnValue === "yes") action(); };
+  d.showModal();
+}
 
-const pads = counts.map((name, i) => {
-  const out = el("output");
-  out.setAttribute("aria-label", name);
-  const button = step => {
-    const b = el("button", { type: "button", className: step > 0 ? "add" : "", textContent: (step > 0 ? "+" : "−") + Math.abs(step) });
-    b.setAttribute("aria-label", `${step > 0 ? "Add" : "Take away"} ${Math.abs(step)}: ${name}`);
-    b.addEventListener("click", () => {
-      state.counts[name] = Math.max(0, (state.counts[name] || 0) + step);
+const removeButton = (kind, name) => {
+  const b = textButton("Remove", `Remove ${name}`, () =>
+    ask(`Remove “${name}” from the list? You can put it back later.`, "Remove", "Keep it", () => {
+      state.removed[kind].push(name);
+      save(); build();
+    }));
+  b.classList.add("edit-only");
+  return b;
+};
+function putBack(kind, name) {
+  state.removed[kind] = state.removed[kind].filter(n => n !== name);
+  save(); build();
+}
+
+let rows = [], pads = [], bulbs = [], moveTimer;
+
+// Rebuild both lists. Needed only when items are added, removed or put back.
+function build() {
+  clearTimeout(moveTimer);
+  for (const id of ["finds", "found", "counts"]) $(id).replaceChildren();
+
+  rows = everything("find").filter(n => !isRemoved("find", n)).map((name, i) => {
+    const box = el("input", { type: "checkbox" });
+    box.addEventListener("change", () => {
+      if (box.checked) state.found[name] = true; else delete state.found[name];
       save(); render();
+      clearTimeout(moveTimer);
+      moveTimer = setTimeout(arrange, MOVE_DELAY);
     });
-    return b;
-  };
-  const minus = [button(-5), button(-1)];
-  const li = el("li", {}, el("h3", { textContent: name }),
-    el("div", { className: "pad" }, ...minus, out, button(1), button(5)));
-  li.style.setProperty("--c", color(i));
-  $("counts").append(li);
-  return { name, out, minus };
-});
+    const li = el("li", {}, el("label", {}, box, el("span", { textContent: name })), removeButton("find", name));
+    li.style.setProperty("--c", color(i));
+    return { name, box, li, i };
+  });
+
+  pads = everything("count").filter(n => !isRemoved("count", n)).map((name, i) => {
+    const out = el("output");
+    out.setAttribute("aria-label", name);
+    const button = step => {
+      const b = el("button", { type: "button", className: step > 0 ? "add" : "", textContent: (step > 0 ? "+" : "−") + Math.abs(step) });
+      b.setAttribute("aria-label", `${step > 0 ? "Add" : "Take away"} ${Math.abs(step)}: ${name}`);
+      b.addEventListener("click", () => {
+        state.counts[name] = Math.max(0, (state.counts[name] || 0) + step);
+        save(); render();
+      });
+      return b;
+    };
+    const minus = [button(-5), button(-1)];
+    const li = el("li", {}, el("div", { className: "name" }, el("h3", { textContent: name }), removeButton("count", name)),
+      el("div", { className: "pad" }, ...minus, out, button(1), button(5)));
+    li.style.setProperty("--c", color(i));
+    $("counts").append(li);
+    return { name, out, minus };
+  });
+
+  for (const kind in LISTS) {
+    const gone = everything(kind).filter(n => isRemoved(kind, n));
+    const box = LISTS[kind].section.querySelector(".removed");
+    box.hidden = !gone.length;
+    box.querySelector("ul").replaceChildren(...gone.map(name =>
+      el("li", {}, el("span", { textContent: name }), textButton("Put back", `Put back ${name}`, () => putBack(kind, name)))));
+  }
+
+  drawBulbs();
+  arrange();
+  render();
+}
+
+// Put found items below the rest, keeping both groups alphabetical and the
+// rows on screen where they are.
+function arrange() {
+  const target = r => $(state.found[r.name] ? "found" : "finds");
+  const moving = rows.filter(r => r.li.parentNode !== target(r));
+  if (moving.length) {
+    const top = document.querySelector("header").getBoundingClientRect().bottom;
+    const still = rows.filter(r => r.li.isConnected && !moving.includes(r))
+      .map(r => ({ li: r.li, y: r.li.getBoundingClientRect().top }))
+      .filter(r => r.y >= top).sort((a, b) => a.y - b.y)[0];
+    const focused = document.activeElement;
+    for (const r of moving) {
+      const list = target(r);
+      const next = rows.find(o => o.i > r.i && o.li.parentNode === list);
+      list.insertBefore(r.li, next ? next.li : null);
+    }
+    if (moving.some(r => r.li.contains(focused))) focused.focus({ preventScroll: true });
+    if (still) scrollBy({ top: still.li.getBoundingClientRect().top - still.y, behavior: "instant" });
+  }
+  $("found-title").hidden = !$("found").children.length;
+}
 
 // One bulb per thing to find, hung on two sagging wires.
-const bulbs = (() => {
-  const NS = "http://www.w3.org/2000/svg", W = 400, per = Math.ceil(finds.length / 2);
-  const svg = $("string"), made = [];
+function drawBulbs() {
+  const NS = "http://www.w3.org/2000/svg", W = 400, per = Math.max(1, Math.ceil(rows.length / 2));
+  const size = Math.min(1, W / per / 13);
+  const svg = $("string");
+  svg.replaceChildren();
   svg.setAttribute("viewBox", `0 0 ${W} 74`);
   const add = (tag, attrs) => {
     const n = document.createElementNS(NS, tag);
@@ -214,22 +331,21 @@ const bulbs = (() => {
     return n;
   };
   for (const y of [4, 36]) add("path", { class: "wire", d: `M0 ${y} Q${W / 2} ${y + 24} ${W} ${y}` });
-  finds.forEach((_, i) => {
+  bulbs = rows.map((_, i) => {
     const row = Math.floor(i / per), t = (i % per + .5) / per;
     const x = W * t, y = (row ? 36 : 4) + 48 * t * (1 - t);
-    const b = add("path", { class: "bulb", d: `M${x - 3} ${y} h6 v3 c4 5 1 12 -3 15 c-4 -3 -7 -10 -3 -15 z` });
+    const b = add("path", { class: "bulb", transform: `translate(${x} ${y}) scale(${size})`, d: "M-3 0 h6 v3 c4 5 1 12 -3 15 c-4 -3 -7 -10 -3 -15 z" });
     b.style.setProperty("--c", color(i));
-    made.push(b);
+    return b;
   });
-  return made;
-})();
+}
 
 function render() {
   let n = 0;
-  finds.forEach((name, i) => {
-    const on = !!state.found[name];
+  rows.forEach((r, i) => {
+    const on = !!state.found[r.name];
     n += on;
-    boxes[i].checked = on;
+    r.box.checked = on;
     bulbs[i].classList.toggle("on", on);
   });
   for (const p of pads) {
@@ -237,25 +353,49 @@ function render() {
     p.out.textContent = v;
     for (const b of p.minus) b.disabled = v === 0;
   }
-  const done = n === finds.length;
-  $("tally").textContent = done ? "Found them all!" : `${n} of ${finds.length} found`;
+  const done = n > 0 && n === rows.length;
+  $("tally").textContent = done ? "Found them all!" : `${n} of ${rows.length} found`;
   document.body.classList.toggle("done", done);
   document.body.dataset.tab = state.tab;
   document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-pressed", b.dataset.tab === state.tab));
+}
+
+for (const kind in LISTS) {
+  const { section } = LISTS[kind];
+  const toggle = section.querySelector(".edit-toggle"), form = section.querySelector("form");
+  const input = form.querySelector("input"), note = section.querySelector(".note");
+  toggle.addEventListener("click", () => {
+    const on = section.classList.toggle("editing");
+    toggle.textContent = on ? "Done" : "Add or remove";
+    note.textContent = "";
+  });
+  form.addEventListener("submit", e => {
+    e.preventDefault();
+    const typed = input.value.trim().replace(/\s+/g, " ");
+    if (!typed) return;
+    const match = everything(kind).find(n => n.toLowerCase() === typed.toLowerCase());
+    if (match && !isRemoved(kind, match)) {
+      note.textContent = `“${match}” is already on the list.`;
+      return;
+    }
+    if (match) putBack(kind, match);
+    else { state.added[kind].push(typed); save(); build(); }
+    note.textContent = `Added “${match || typed}”.`;
+    input.value = "";
+  });
 }
 
 document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => {
   state.tab = b.dataset.tab;
   save(); render(); scrollTo(0, 0);
 }));
-$("reset").addEventListener("click", () => { $("confirm").returnValue = ""; $("confirm").showModal(); });
-$("confirm").addEventListener("close", () => {
-  if ($("confirm").returnValue !== "reset") return;
-  state = { found: {}, counts: {}, tab: state.tab };
-  save(); render(); scrollTo(0, 0);
-});
-addEventListener("storage", e => { if (e.key === KEY) { state = load(); render(); } });
-save(); render();
+$("reset").addEventListener("click", () =>
+  ask("Start over? This clears every check mark and count on this device. Items you added or removed stay that way.", "Start over", "Keep playing", () => {
+    state.found = map(); state.counts = map();
+    save(); build(); scrollTo(0, 0);
+  }));
+addEventListener("storage", e => { if (e.key === KEY) { state = load(); build(); } });
+save(); build();
 
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {
