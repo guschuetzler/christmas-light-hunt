@@ -1,5 +1,5 @@
 // Bump VERSION whenever any file changes, so devices download the new copy.
-const VERSION = 1;
+const VERSION = 2;
 const PREFIX = "light-hunt-";
 const CACHE = PREFIX + VERSION;
 const FILES = ["./", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
